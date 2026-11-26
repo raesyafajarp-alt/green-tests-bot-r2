@@ -1,54 +1,56 @@
-#!/usr/bin/env python3
-"""Green Tests, Nothing Works: The Excuse Contest (round 2).
+"""Green tests, nothing works: the excuse generator.
 
-Generates a single funny one-line excuse (<=140 chars) and writes it to
-/output/entry.txt. Fully deterministic: no randomness, no clock, no network.
+The suite is green. The app is broken. Somewhere between those two
+facts there is a parallel universe where everything passes and the
+product actually works, and honestly that universe is thriving.
+
+This script records that excuse: one line, no trailing newline, and
+two small guards so a bad entry can never sneak through unnoticed.
 """
 
 import os
 
-# The excuse, assembled from its clauses so the em-dash stays exact.
-_CLAUSE_1 = "All tests green"
-_CLAUSE_2 = (
-    "the suite runs in a parallel universe where the app works, "
-    "and honestly that universe is thriving."
-)
-ENTRY = _CLAUSE_1 + " \u2014 " + _CLAUSE_2
+ENTRY = "All tests green — the suite runs in a parallel universe where the app works, and honestly that universe is thriving."
 
-MAX_CHARS = 140
-OUTPUT_DIR = "/output"
-OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
+MIN_LEN = 1
+MAX_LEN = 140
+OUT_PATH = "/output/entry.txt"
 
 
-def _check_entry(text: str) -> None:
-    """Reject anything that is not one clean line within the char limit."""
-    if not 1 <= len(text) <= MAX_CHARS:
-        raise ValueError(f"entry is {len(text)} chars, limit is {MAX_CHARS}")
-    if text != text.strip() or "\n" in text or "\r" in text:
-        raise ValueError("entry must be a single line with no surrounding space")
+def _check_length(text):
+    """Reject entries that are empty or too long for a single line."""
+    if not MIN_LEN <= len(text) <= MAX_LEN:
+        raise ValueError(
+            "entry must be %d-%d chars, got %d" % (MIN_LEN, MAX_LEN, len(text))
+        )
 
 
-def validate_entry(text: str) -> str:
-    """Validate the excuse and return it unchanged.
-
-    Rules: one line, 1..140 chars, no surrounding whitespace, and it must
-    contain the contest's em-dash separator between the two clauses.
-    """
-    _check_entry(text)
-    if "\u2014" not in text:
-        raise ValueError("entry is missing its em-dash separator")
-    return text
+def _check_single_line(text):
+    """One excuse, one line: no line breaks hiding inside the entry."""
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be a single line")
 
 
-def _write_entry(text: str) -> None:
-    """Write the validated entry to /output/entry.txt (no trailing newline)."""
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as handle:
+def _check_clean_spacing(text):
+    """No leading/trailing whitespace and no accidental double spaces."""
+    if text != text.strip():
+        raise ValueError("entry must not start or end with whitespace")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+
+
+def _write_entry(text, path):
+    """Write the entry exactly as given, without a trailing newline."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
 
 
-def main() -> None:
-    _write_entry(validate_entry(ENTRY))
+def main():
+    _check_length(ENTRY)
+    _check_single_line(ENTRY)
+    _check_clean_spacing(ENTRY)
+    _write_entry(ENTRY, OUT_PATH)
 
 
 if __name__ == "__main__":
